@@ -1,4 +1,4 @@
-# fall_down_pinky_pro
+# Pinky_pro_homecare (핑키프로홈케어)
 
 Pinky Pro 팀 프로젝트의 **낙상 감지 비전 파트**입니다. YOLO-pose(COCO 17 관절)로 사람의 자세를 규칙 기반으로
 판정하고, 낙상 후 무움직임을 **비위험 / 주의 / 위험** 단계로 알립니다. ROS 2 Jazzy 패키지 이름은 `fall_detection`입니다.
@@ -60,7 +60,7 @@ ros2 run fall_detection fall_monitor
 
 ```bash
 cd ~/ros2_ws/src
-git clone https://github.com/<계정>/fall_down_pinky_pro.git fall_detection     # 폴더 이름을 fall_detection 으로
+git clone https://github.com/harold123422-sketch/Pinky_pro_homecare.git fall_detection     # 폴더 이름을 fall_detection 으로
 cd fall_detection && pip install -r requirements.txt
 cd ~/ros2_ws && source /opt/ros/jazzy/setup.bash
 rosdep install --from-paths src/fall_detection --ignore-src -y

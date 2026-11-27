@@ -31,7 +31,7 @@
 ## 처음 한 번 (설치)
 
 ```bash
-cd ~/ros2_ws/src && git clone <이 레포> fall_detection
+cd ~/ros2_ws/src && git clone https://github.com/harold123422-sketch/Pinky_pro_homecare.git fall_detection   # 비공개: 초대받은 계정만
 cd fall_detection && pip install -r requirements.txt
 sudo apt install -y ros-jazzy-rosbridge-server ros-jazzy-slam-toolbox ros-jazzy-nav2-bringup ros-jazzy-teleop-twist-keyboard
 cd ~/ros2_ws && source /opt/ros/jazzy/setup.bash && colcon build --packages-select fall_detection --symlink-install
