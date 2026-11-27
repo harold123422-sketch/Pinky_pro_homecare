@@ -30,14 +30,27 @@
 
 ## 처음 한 번 (설치)
 
+준비물: Ubuntu 24.04 + ROS 2 Jazzy 가 설치된 PC, Pinky Pro (SD카드 이미지 v1.10, 라이다 있는 버전).
+
 ```bash
+# 1) 이 레포
 cd ~/ros2_ws/src && git clone https://github.com/harold123422-sketch/Pinky_pro_homecare.git fall_detection   # 비공개: 초대받은 계정만
 cd fall_detection && pip install -r requirements.txt
 sudo apt install -y ros-jazzy-rosbridge-server ros-jazzy-slam-toolbox ros-jazzy-nav2-bringup ros-jazzy-teleop-twist-keyboard
 cd ~/ros2_ws && source /opt/ros/jazzy/setup.bash && colcon build --packages-select fall_detection --symlink-install
+
+# 2) PinkLab 핑키 패키지 (지도 만들기·자율주행 실행 파일 pinky_navigation). 같은 버전으로 맞춤
+cd ~ && git clone https://github.com/pinklab-art/pinky_pro.git && cd pinky_pro && git checkout 014a09f
+source /opt/ros/jazzy/setup.bash && colcon build --packages-select pinky_navigation pinky_description
+
+# 3) YOLO 모델 (용량 때문에 레포에 없음. 인터넷 되는 곳에서 한 번)
+mkdir -p ~/ros2_ws/src/fall_detection/models && cd ~/ros2_ws/src/fall_detection/models
+python3 -c "from ultralytics import YOLO; YOLO('yolo11n-pose.pt')"      # 지금 폴더에 yolo11n-pose.pt 가 받아짐
 ```
-- 지도·자율주행은 핑키 패키지(`pinky_navigation`)가 필요합니다: `~/pinky_pro` 를 빌드해 두세요 (다른 위치면 `PINKY_SETUP=/경로/install/setup.bash`).
-- YOLO 모델 `yolo11n-pose.pt` 는 용량 때문에 레포에 없습니다. `models/` 에 넣거나 `MODEL=/경로` 로 지정하세요.
+- `~/pinky_pro` 가 다른 위치면 `PINKY_SETUP=/경로/install/setup.bash bash demo/run.sh nav`.
+- 핑키 쪽은 SD카드 이미지에 바퀴·라이다(`pinky_bringup`), 카메라(`pinkylib`)가 이미 들어 있어 설치할 것이 없습니다. 카메라 송출 파일만 복사합니다 (아래 ③).
+- 핑키 ROS 채널(ROS_DOMAIN_ID)은 기본 **1** 입니다. 바꿨다면 `ROS_DOMAIN=<번호> bash demo/run.sh ...`.
+- **한 핑키에는 한 PC만** bringup·자율주행을 켜세요. 다른 팀원은 같은 와이파이에서 앱 주소(`http://<그 PC IP>:8080/?ws=ws://<그 PC IP>:9090`)로 화면만 봅니다.
 
 ## 핑키 없이 보기
 

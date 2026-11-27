@@ -26,3 +26,6 @@ out_run_video/
 
 # 지도 저장 시 이전 지도 백업
 *.bak
+
+# YOLO 모델은 models/ 에 받아 둠 (레포에는 올리지 않음)
+models/
