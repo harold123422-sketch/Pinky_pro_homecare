@@ -531,6 +531,10 @@ class StatusNarrator:
             posture += f" · {ko}"
         moving = {"MOVING": "움직이는 중", "IMMOBILE": f"정지 {sec:.0f}초째"}.get(top.get("window"), "확인 중")
         who = f"사람 {n}명" if n > 1 else f"사람 #{top['track_id']}"
+        if top.get("framing") == "TOO_CLOSE":
+            far = msg.get("camera", {}).get("standing_min_m")
+            hint = f"약 {far:g}m 이상 떨어져 주세요" if far else "더 멀리 떨어져 주세요"
+            return self._c(f"📷 {who}이(가) 카메라에 너무 가까워 어깨 위가 안 보입니다 — {hint}{dots}", _YELLOW)
         label = "회복 후 안정 상태 진행 중" if top["mode"] == "RECOVERED" else "안정 상태 진행 중"
         return self._c(f"● {label}{dots} ({who} · {posture} · {moving} · 안정 유지 {dur})", _GREEN)
 

@@ -39,16 +39,23 @@ class FallEventDetector:
                 best = v
         return best
 
-    def check(self, t, last_standing_t, descent_speed, pelvis_y, floor_y, l_ref):
-        """F1~F3를 모두 만족하면 True."""
+    def check(self, t, last_standing_t, descent_speed, pelvis_y, floor_y, l_ref, landing_stage=None):
+        """F1~F3를 모두 만족하면 True.
+
+        F3 착지: 골반이 바닥 근처이거나, 지금 자세의 회복 단계가 landing_stage_max 이하
+        (무릎·손을 짚고 네발로 넘어지면 골반이 높게 남아 골반 높이만으로는 놓친다. 멘토 피드백 #4)
+        """
         f = self.f
         if last_standing_t is None or t - last_standing_t > f["fall_prior_standing_s"]:
             return False                                                     # F1
         if math.isnan(descent_speed) or descent_speed < f["descent_speed_min"]:
             return False                                                     # F2
+        stage_max = f.get("landing_stage_max")
+        if stage_max is not None and landing_stage is not None and landing_stage <= stage_max:
+            return True                                                      # F3 (자세 기준)
         if floor_y is None or l_ref is None or math.isnan(pelvis_y):
             return False
-        return abs(pelvis_y - floor_y) / l_ref <= f["pelvis_floor_max"]      # F3
+        return abs(pelvis_y - floor_y) / l_ref <= f["pelvis_floor_max"]      # F3 (골반 높이 기준)
 
 
 def select_alert(mode, latched, moving_seen, check_active,

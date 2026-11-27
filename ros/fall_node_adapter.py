@@ -23,6 +23,7 @@ from std_msgs.msg import String
 from ultralytics import YOLO
 
 from fall_core import FallCoreEngine, load_thresholds
+from fall_core.camera_geometry import guide
 from fall_core.incident import IncidentManager
 from fall_core.iou_tracker import IoUTracker
 from fall_core.status import build_status
@@ -81,6 +82,12 @@ class FallCoreNode(Node):
         self.get_logger().info(f"음성 출력: {target}" + (f" ({say_url})" if target in ('pinky', 'both') else ""))
         self.reader = FrameReader(self.source, self.get_logger())
         self.get_logger().info(f"fall_core_node: source={self.source} -> /fall_status (q 또는 ESC로 종료)")
+        cam = self.cfg.get("camera")
+        if cam:
+            g = guide(cam)
+            self.get_logger().info(
+                f"카메라 높이 {cam['height_m'] * 100:.1f}cm, 기울임 {cam.get('pitch_deg', 0):g}도: "
+                f"서 있음 판정은 사람이 약 {g['standing_min_m']:g}m 이상, 머리까지 전신은 약 {g['full_body_min_m']:g}m 이상 떨어져야 합니다")
 
     def _dispatch(self, act):
         """대응 순서가 만든 할 일을 토픽과 스피커로 내보낸다."""

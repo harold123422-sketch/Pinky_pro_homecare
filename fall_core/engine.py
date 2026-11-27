@@ -330,7 +330,9 @@ class FallCoreEngine:
         descent = self.detector.descent_speed(ctx.history, t, l_used)
         fell = False
         if ctx.mode != Mode.POST_FALL:
-            fell = self.detector.check(t, ctx.last_standing_t, descent, pelvis_y, ctx.floor_y, l_used)
+            inst_stage = (risk_table.get(inst.name, {}) or {}).get("recovery_stage")
+            fell = self.detector.check(t, ctx.last_standing_t, descent, pelvis_y, ctx.floor_y, l_used,
+                                       landing_stage=inst_stage)
             ftype = "FALL"
             if not fell and slip_from is not None:
                 fell, ftype = True, "SLIP_DOWN"

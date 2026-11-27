@@ -94,3 +94,16 @@ def test_16c_lost_longer_than_hold_drops_state(cfg):
     sim.gap(cfg["alerts"]["track_lost_hold_s"] + 2)              # 유지 시간(10초)을 넘김
     sim.hold(sp.side_lying(), 3)
     assert sim.last().mode.name == "NORMAL"                      # 상태가 사라지고 새 track으로 시작
+
+
+def test_17_fast_fall_onto_hands_and_knees_is_fall_event(cfg):
+    """멘토 피드백 #4: 손·무릎(네발)으로 넘어지면 골반이 높게 남아도 낙상으로 잡아야 한다.
+    (bear pose는 골반이 거의 안 내려가 하강 속도 조건부터 해당 없음)"""
+    sim, _ = _fall(cfg, sp.quadruped(), 3)
+    assert len(sim.event_times("FALL_EVENT")) == 1
+
+
+def test_17b_landing_stage_rule_off_falls_back_to_pelvis_height(cfg):
+    cfg["fall_event"]["landing_stage_max"] = None
+    sim, _ = _fall(cfg, sp.quadruped(), 3)
+    assert sim.event_times("FALL_EVENT") == []          # 예전 규칙(골반 높이만)으로는 놓친다

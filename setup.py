@@ -10,7 +10,7 @@ setup(
         ('share/ament_index/resource_index/packages',
             ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
-        ('share/' + package_name + '/config', ['config/thresholds.yaml']),
+        ('share/' + package_name + '/config', ['config/thresholds.yaml', 'config/thresholds_demo.yaml']),
     ],
     install_requires=['setuptools'],
     zip_safe=True,
@@ -32,6 +32,10 @@ setup(
             'fall_core_node = ros.fall_node_adapter:main',
             # 터미널 실시간 대시보드 (비위험/주의/위험 + 관절 위치)
             'fall_monitor = ros.fall_monitor:main',
+            # pinky-lite 앱 자세 판정 요청(/act1/pose_request) -> /act1/pose_result
+            'act1_pose_bridge = ros.act1_pose_bridge:main',
+            # pinky-lite 이동 지시(/act1/goto) -> Nav2 주행 -> /act1/arrived
+            'act1_goto_bridge = ros.act1_goto_bridge:main',
         ],
     },
 )

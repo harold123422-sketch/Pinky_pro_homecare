@@ -7,6 +7,7 @@
               knee_angle_L/R, hip_angle_L/R, descent_speed, pelvis_height, box_conf, kpts(선택)}]
 }
 """
+from fall_core.camera_geometry import framing, guide
 from fall_core.risk import Level, level_for
 
 
@@ -41,6 +42,7 @@ def build_status(camera_id, stamp, dets, results, cfg, publish_keypoints=True, i
             # 낙상 보고서용 (낙상 후에만 값이 있음)
             "fall_type": r.fall_type, "fall": r.fall_metrics,
             "pre_fall_posture": r.pre_fall_posture, "landing_posture": r.landing_posture,
+            "framing": framing(d["kpts"], cfg["keypoint_conf_min"]),   # OK / TOO_CLOSE(위가 잘림)
         }
         if publish_keypoints:
             item["kpts"] = [[round(float(v), 2) for v in kp] for kp in d["kpts"]]
@@ -60,6 +62,7 @@ def build_status(camera_id, stamp, dets, results, cfg, publish_keypoints=True, i
         "limits": {"emergency_s": a["post_fall_immobile_emergency_s"],
                    "check_s": a["standing_immobile_check_s"],
                    "pelvis_floor_max": cfg["fall_event"]["pelvis_floor_max"]},
+        "camera": guide(cfg["camera"]) if cfg.get("camera") else {},
         "tracks": tracks,
         "incidents": incidents or [],                          # 진행 중인 응급 대응 (IncidentManager.summaries)
     }
