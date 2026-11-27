@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>핑키 — 시뮬 조작 + 병원 관제</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#1c2230;--mut:#6b7385;--line:#e1e4ea;--blue:#2563eb;--red:#dc2626;--amb:#d97706;--grn:#16a34a}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Noto Sans KR",sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;gap:8px;align-items:center;padding:8px 14px;background:#111827;color:#fff;flex-wrap:wrap}
+header h1{font-size:16px;margin:0 8px 0 0}
+header input{font:inherit;border:1px solid #374151;background:#1f2937;color:#fff;border-radius:6px;padding:4px 8px}
+header button,header a{font:inherit;border:1px solid #374151;background:#1f2937;color:#fff;border-radius:6px;padding:4px 10px;cursor:pointer;text-decoration:none}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#6b7280;margin-right:4px}
+.dot.ok{background:#22c55e}.dot.bad{background:#ef4444}.dot.wait{background:#f59e0b}
+.sp{flex:1}
+main{display:grid;grid-template-columns:minmax(340px,520px) 1fr;gap:12px;padding:12px;align-items:start}
+@media(max-width:980px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.card h3{margin:0 0 8px;font-size:13px;color:var(--mut);font-weight:600}
+canvas{width:100%;display:block;border-radius:8px;background:#fafafa}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.tabs button,.chip{font:inherit;border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;cursor:pointer}
+.tabs button.on,.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn{font:inherit;border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer}
+.btn:hover{background:#f3f4f6}.btn.pri{background:var(--blue);color:#fff;border-color:var(--blue)}.btn.dng{background:var(--red);color:#fff;border-color:var(--red)}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;background:#eef0f4}
+.pill.g{background:#dcfce7;color:#166534}.pill.a{background:#fef3c7;color:#92400e}.pill.r{background:#fee2e2;color:#991b1b}.pill.b{background:#dbeafe;color:#1e40af}
+.hint{color:var(--mut);font-size:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}@media(max-width:800px){.grid2{grid-template-columns:1fr}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.scn{border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff;display:flex;flex-direction:column;gap:6px}
+.scn b{font-size:14px}
+.scn .exp{font-size:12px;border-top:1px dashed var(--line);padding-top:6px}
+.exp div{padding:1px 0}.exp .ok{color:var(--grn)}.exp .fail{color:var(--red)}.exp .wait{color:var(--mut)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.log{height:320px;overflow:auto;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:#0b1220;color:#d1d5db;border-radius:8px;padding:8px}
+.log div{padding:1px 0;border-bottom:1px dashed #1f2937;white-space:pre-wrap;word-break:break-word}
+.log .t{color:#6b7280}.log .alert{color:#fca5a5}.log .pinky{color:#93c5fd}.log .input{color:#fcd34d}.log .rescue{color:#86efac}.log .cctv{color:#c4b5fd}.log .sys{color:#9ca3af}
+.log .crit{background:#450a0a}.log .tx{opacity:.8}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:#fff}
+.kpi .n{font-size:24px;font-weight:700}.kpi .l{font-size:11px;color:var(--mut)}.kpi.r .n{color:var(--red)}.kpi.g .n{color:var(--grn)}.kpi.a .n{color:var(--amb)}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--mut);font-weight:600}
+.alert{border-radius:10px;padding:8px 10px;background:#fff;border:1px solid var(--line);border-left:6px solid var(--amb);margin-bottom:6px}
+.alert.crit{border-left-color:var(--red);background:#fff5f5}.alert.info{border-left-color:var(--blue)}.alert small{color:var(--mut);display:block}
+.banner{background:#fee2e2;color:#991b1b;border-radius:8px;padding:6px 10px;margin-bottom:8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>핑키</h1>
+  <span><span id="dot" class="dot"></span><span id="stat" class="hint" style="color:#9ca3af">연결 안 됨</span></span>
+  <input id="ws" size="26" title="rosbridge 주소" placeholder="ws://IP:9090">
+  <input id="robot" size="8" title="로봇 id (/<id>/care/evac)" placeholder="pinky2">
+  <button id="go">연결</button>
+  <button id="reset" title="시뮬 전용(/sim/cmd): 가짜 핑키/시뮬을 처음 상태로 되돌립니다">처음부터(시뮬)</button>
+  <span id="cctvchip" class="pill">CCTV 수신 없음</span>
+  <span id="statechip" class="pill">병원 스냅샷 없음</span>
+  <span class="sp"></span>
+</header>
+<main>
+  <section>
+    <div class="card">
+      <h3>평면도 <span class="hint">핑키 위치는 /amcl_pose, 사람은 시뮬이 알려 줄 때(/sim/state) 또는 관제 스냅샷에서만 보여요</span></h3>
+      <canvas id="cv" width="520" height="520"></canvas>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <h3>지금 상태</h3>
+      <div class="row" id="state"></div>
+      <div id="speech" class="hint" style="margin-top:6px"></div>
+    </div>
+  </section>
+  <section>
+    <div class="tabs" id="tabs"></div>
+    <div id="panel"></div>
+  </section>
+</main>
+<main style="grid-template-columns:1fr;padding-top:0">
+  <div class="card">
+    <h3>로그 <span class="hint">핑키가 내보낸 토픽과 내가 누른 조작이 시간순으로 쌓여요</span></h3>
+    <div class="row" style="margin-bottom:8px" id="filters"></div>
+    <div class="log" id="log"></div>
+    <div class="row" style="margin-top:8px">
+      <button class="btn" id="lpause">스크롤 고정</button><button class="btn" id="lclear">비우기</button>
+      <button class="btn" id="lcopy">복사</button><button class="btn" id="ldl">.txt 저장</button><span class="hint" id="lcount"></span>
+    </div>
+  </div>
+</main>
+<script src="lib/pinky.js"></script>
+<script src="lib/map.js"></script>
+<script src="lib/scenarios.js"></script>
+<script>
+(async function () {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  const cfg = await (await fetch('config/arena.json')).json();
+  const q = Pinky.params(location.search);
+  const ws = q.ws || Pinky.defaultWs(location), robot = q.robot || cfg.robot_id;
+  $('ws').value = ws; $('robot').value = robot;
+  $('go').onclick = () => { location.search = '?' + new URLSearchParams({ ws: $('ws').value, robot: $('robot').value }); };
+  $('reset').onclick = () => { bus.publish('/sim/cmd', { cmd: 'reset' }); };
+
+  const log = new Pinky.Log(800), bus = new Pinky.Bus({ url: ws, robot }), store = new Pinky.Store(bus, log);
+  const runner = new PinkyScenarios.Runner(bus);
+  const S = PinkyScenarios.build(cfg, robot);
+  let tab = 'home', scroll = true, cats = new Set(Object.keys(Pinky.CATS)), dirty = true;
+
+  bus.onStatus((s, detail) => {
+    $('dot').className = 'dot ' + (s === 'open' ? 'ok' : s === 'connecting' ? 'wait' : 'bad');
+    $('stat').textContent = s === 'open' ? '연결됨 ' + ws : s === 'connecting' ? '연결 중…' : s === 'warn' ? '경고: ' + detail : '끊김, 다시 연결 중… (' + ws + ')';
+    if (s !== 'warn') log.add('sys', s === 'open' ? 'rosbridge 연결됨: ' + ws : s === 'closed' ? 'rosbridge 연결 끊김' : s === 'error' ? detail : '연결 시도: ' + ws, s === 'open' ? 'info' : 'warn');
+    else log.add('sys', 'rosbridge 경고: ' + detail, 'warn');
+    dirty = true;
+  });
+  store.onChange(() => { dirty = true; });
+  runner.onChange = () => { panelDirty = true; dirty = true; };
+  let panelDirty = true;
+
+
+  const acked = new Set();
+  const setH = (el, html) => { if (!el) return false; if (el.__h !== html) { el.__h = html; el.innerHTML = html; return true; } return false; };
+  const KPI = (n, l, c) => `<div class="kpi ${c || ''}"><div class="n">${n}</div><div class="l">${l}</div></div>`;
+  const post = (t, d) => bus.publish(t, d);
+  function renderChips() {
+    const E = store.evac, now = Date.now(), age = store.cctvAge(now), cc = $('cctvchip');
+    if (age == null) { cc.className = 'pill'; cc.textContent = 'CCTV 수신 없음'; }
+    else if (age > 3) { cc.className = 'pill r'; cc.textContent = 'CCTV 수신 끊김 ' + Math.round(age) + '초'; }
+    else { cc.className = 'pill g'; cc.textContent = 'CCTV 수신 중 · ' + store.cctv.list.length + '명'; }
+    const sc = $('statechip');
+    if (!E) { sc.className = 'pill'; sc.textContent = '병원 스냅샷 없음'; }
+    else { const m = { IDLE: '병원 평상시', ACTIVE: '대피 진행 중', COMPLETE: '전원 구조 완료' }[E.state] || E.state; sc.className = 'pill ' + (E.state === 'ACTIVE' ? 'r' : E.state === 'COMPLETE' ? 'g' : 'b'); sc.textContent = m; }
+  }
+  function renderDash() {
+    if (tab !== 'hosp') return;
+    const E = store.evac, now = Date.now(), age = store.cctvAge(now), sm = (E && E.summary) || {};
+    setH($('dbanner'), E && E.state === 'ACTIVE' && age != null && age > 3 ? `<div class="banner">⚠ 천장 카메라 입력이 ${Math.round(age)}초째 끊겼어요. 위치 불명 판단이 부정확할 수 있어요.</div>` : '');
+    setH($('dk'), KPI(sm.baseline ?? '-', '기준 인원') + KPI(sm.unrescued ?? '-', '미구조', 'a') + KPI(sm.moving ?? '-', '이동 중') + KPI(sm.at_safe ?? '-', '도착(인계 대기)') + KPI(sm.rescued ?? '-', '구조 완료', 'g') + KPI(sm.need_help ?? '-', '도움 필요', 'r') + KPI(sm.unknown_location ?? '-', '위치 불명', 'r'));
+    setH($('drs'), E && E.rescue_summary && E.rescue_summary.length ? '구조대 요약: ' + E.rescue_summary.map((r) => esc(r.text)).join(' / ') : '구조대 요약: 배정 전');
+    const ps = (E && E.persons) || [];
+    if (setH($('dp'), ps.length ? `<table><tr><th>환자</th><th>상태</th><th>배정</th><th></th></tr>${ps.map((p) => {
+      const z = p.zone && cfg.hospital.safe_zones[p.zone] ? cfg.hospital.safe_zones[p.zone].label : '-';
+      const tr = p.track === 'lost' ? ' <span class="pill r">위치 불명</span>' : p.track === 'blind' ? ' <span class="pill a">방 안(미확인)</span>' : '';
+      const col = PinkyMap.SCOL[p.status] || '#6b7280';
+      return `<tr><td>${esc(p.label)}</td><td><span class="pill" style="background:${col}22;color:${col}">${Pinky.STATUS[p.status] || p.status}</span>${tr}</td><td>${esc(z)}${p.robot ? ' 🤖' : ''}</td><td>${p.status === 'fallen' ? `<button class="btn pri" data-staff="${esc(p.id)}">직원 도착</button>` : ''}</td></tr>`; }).join('')}</table>` : '<span class="hint">연기가 켜지면 CCTV가 확인한 거동 불편자가 들어옵니다.</span>'))
+      $('dp').querySelectorAll('[data-staff]').forEach((b) => b.onclick = () => post('/act3/staff_ack', { person: b.dataset.staff }));
+    const zs = (E && E.zones) || [];
+    if (setH($('dz'), zs.length ? `<table><tr><th>구역</th><th>연기</th><th>인원</th><th></th></tr>${zs.map((z) => `<tr><td>${esc(z.label)}</td><td>${z.smoke ? '<span class="pill r">연기</span>' : '<span class="pill g">안전</span>'}</td><td>${z.occupancy}/${z.capacity}</td><td><button class="btn" data-resc="${esc(z.name)}">구조대 인계</button></td></tr>`).join('')}</table>` : '<span class="hint">-</span>'))
+      $('dz').querySelectorAll('[data-resc]').forEach((b) => b.onclick = () => post('/act3/rescued', { zone: b.dataset.resc }));
+    const al = store.alerts.filter((a) => a.kind !== 'evac_report').slice().reverse().slice(0, 6);
+    setH($('da'), al.length ? al.map((a) => { const crit = a.severity === 'critical' || a.stage === 2 || a.stage === 'MOCK_RESCUE';
+      return `<div class="alert ${crit ? 'crit' : a.stage === 'notice' ? 'info' : ''}"><b>${crit ? '🔴' : a.stage === 'notice' ? 'ℹ' : '🟠'} ${esc(a.text || a.note || a.kind)}</b><small>${new Date(a.rxTs).toLocaleTimeString('ko-KR')} → ${(a.recipients || []).map((r) => esc(r.label || r)).join(', ')}</small></div>`; }).join('') : '<span class="hint">알림 없음</span>');
+  }
+
+  // ---------------- 탭 / 시나리오 카드
+  const TABS = [['home', '집 (1막) 시나리오'], ['hosp', '병원 (3막) 관제'], ['manual', '수동 입력']];
+  function renderTabs() {
+    $('tabs').innerHTML = TABS.map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('');
+    $('tabs').querySelectorAll('button').forEach((b) => b.onclick = () => { tab = b.dataset.tab; panelDirty = true; renderTabs(); renderPanel(); });
+  }
+  function card(s) {
+    const r = runner.runs[s.id], sm = runner.summary(s.id);
+    const exp = r && r.result.length ? `<div class="exp">${r.result.map((e) => `<div class="${e.state}">${e.state === 'ok' ? '✓' : e.state === 'fail' ? '✗' : '…'} ${esc(e.label)}${e.at != null ? ` <span class="hint">(${e.at}초)</span>` : ''}</div>`).join('')}</div>`
+      : (s.expect && s.expect.length ? `<div class="exp hint">확인 항목 ${s.expect.length}개: ${s.expect.map((e) => esc(e.label)).join(' · ')}</div>` : '');
+    const badge = s.real ? '' : '<span class="pill a">시뮬 전용</span>';
+    const res = sm ? `<span class="pill ${sm.fail ? 'r' : sm.wait ? 'b' : 'g'}">${sm.ok}/${sm.total} ${sm.fail ? '실패 있음' : sm.wait ? '확인 중' : '통과'}</span>` : '';
+    return `<div class="scn"><div class="row"><b>${esc(s.title)}</b>${badge}${res}</div><div class="hint">${esc(s.desc)}</div>
+      <div class="row"><button class="btn pri" data-run="${s.id}">실행</button>${r ? `<button class="btn" data-stop="${s.id}">결과 지우기</button>` : ''}</div>${exp}</div>`;
+  }
+  function renderPanel() {
+    const L = tab === 'home' ? S.home : tab === 'manual' ? S.manual : S.hosp.concat(S.hospSim);
+    const head = tab === 'hosp' ? `<div class="card" style="margin-bottom:10px"><div id="dbanner"></div><div class="kpis" id="dk"></div><div id="drs" class="hint" style="margin-top:6px"></div></div>
+      <div class="card" style="margin-bottom:10px"><h3 style="margin:0 0 6px">시작 조작 <span class="hint">연기·쓰러짐 등을 누르면 아래 현황이 바뀝니다</span></h3>` : tab === 'home' ? `<div class="card" style="margin-bottom:10px"><span class="hint">"실행"을 누르면 확인 항목을 자동으로 지켜봐요. ✓=기대한 토픽이 왔음, ✗=시간 안에 안 왔음. <b>시뮬 전용</b> 버튼은 실제 로봇에서는 사람이 직접 행동하면 됩니다.</span></div>` : '';
+    const tail = tab === 'hosp' ? `</div><div class="grid2"><div class="card"><h3>환자 현황</h3><div id="dp"></div></div><div class="card"><h3>안전구역</h3><div id="dz"></div></div></div><div class="card" style="margin-top:10px"><h3>긴급 알림</h3><div id="da"></div></div>` : '';
+    $('panel').innerHTML = head + `<div class="grid">${L.map(card).join('')}</div>` + tail;
+    $('panel').querySelectorAll('[data-run]').forEach((b) => b.onclick = () => { runner.start([...S.home, ...S.manual, ...S.hosp, ...S.hospSim].find((x) => x.id === b.dataset.run)); });
+    $('panel').querySelectorAll('[data-stop]').forEach((b) => b.onclick = () => runner.stop(b.dataset.stop));
+    panelDirty = false;
+  }
+  // ---------------- 지도 / 상태
+  function view() {
+    const sim = store.sim, E = store.evac, hosp = tab === 'hosp' || (!!E && E.state === 'ACTIVE' && tab !== 'home');
+    const pose = store.pose || (E && cfg.nodes[(E.robots[0] || {}).node] ? { x: cfg.nodes[E.robots[0].node][0], y: cfg.nodes[E.robots[0].node][1] } : null);
+    const v = { mode: hosp ? 'hospital' : 'home', robots: pose ? [{ x: pose.x, y: pose.y, label: '핑키 1' }] : [], persons: [], speech: store.speech && Date.now() - store.speech.ts < 6000 ? store.speech.text : null };
+    if (hosp) {
+      v.smoke = (E && E.smoke) || {}; v.zones = (E && E.zones) || [];
+      v.persons = E ? E.persons.filter((p) => p.x != null).map((p) => ({ x: p.x, y: p.y, label: p.label, kind: p.kind, status: p.status, lying: p.status === 'fallen' })) : [];
+    } else {
+      v.gasOn = !!(sim && sim.gas_on);
+      v.persons = sim && sim.persons ? sim.persons.filter((p) => p.mode === undefined || p.mode === 'home').map((p) => ({ x: p.x, y: p.y, label: p.label, kind: p.kind, lying: p.lying })) : [];
+    }
+    return v;
+  }
+  function renderState() {
+    const age = (ts) => ts ? Math.round((Date.now() - ts) / 1000) + '초 전' : '없음';
+    const g = store.guardian;
+    $('state').innerHTML = `<span class="pill b">보호자 로직: ${esc(Pinky.GST[g] || g || '아직 모름')}</span>
+      <span class="pill ${store.pose ? 'g' : ''}">핑키 위치 ${store.pose ? store.pose.x.toFixed(2) + ', ' + store.pose.y.toFixed(2) + ' (' + age(store.pose.ts) + ')' : '없음'}</span>
+      <span class="pill ${store.sim ? 'g' : ''}">/sim/state ${store.sim ? age(store.simTs) : '없음(실제 로봇이면 정상)'}</span>
+      <span class="pill ${store.evac ? 'g' : ''}">관제 스냅샷 ${store.evac ? age(store.evacTs) : '없음'}</span>`;
+    $('speech').textContent = store.speech ? '마지막 안내방송: ' + store.speech.text + ' (' + age(store.speech.ts) + ')' : '';
+  }
+
+  // ---------------- 로그
+  $('filters').innerHTML = Object.entries(Pinky.CATS).map(([k, l]) => `<button class="chip on" data-c="${k}">${l}</button>`).join('');
+  $('filters').querySelectorAll('button').forEach((b) => b.onclick = () => { const c = b.dataset.c; cats.has(c) ? cats.delete(c) : cats.add(c); b.classList.toggle('on', cats.has(c)); dirty = true; });
+  $('lpause').onclick = () => { scroll = !scroll; $('lpause').textContent = scroll ? '스크롤 고정' : '자동 스크롤'; };
+  $('lclear').onclick = () => { log.items = []; dirty = true; };
+  $('lcopy').onclick = async () => { try { await navigator.clipboard.writeText(log.toText(log.filtered(cats))); log.add('sys', '로그를 복사했어요'); } catch (e) { prompt('복사해 가세요', log.toText(log.filtered(cats))); } dirty = true; };
+  $('ldl').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([log.toText(log.filtered(cats))], { type: 'text/plain;charset=utf-8' })); a.download = 'pinky_log_' + new Date().toISOString().replace(/[:.]/g, '-') + '.txt'; a.click(); };
+  function renderLog() {
+    const el = $('log'), items = log.filtered(cats).slice(-400), atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 30;
+    el.innerHTML = items.map((e) => `<div class="${e.cat} ${e.sev === 'crit' ? 'crit' : ''} ${e.tx ? 'tx' : ''}"><span class="t">${log.clock(e)}</span> ${esc(e.text)}</div>`).join('');
+    if (scroll && atEnd || scroll) el.scrollTop = el.scrollHeight;
+    $('lcount').textContent = items.length + '줄 / 전체 ' + log.items.length;
+  }
+
+  renderTabs(); renderPanel(); bus.connect();
+  setInterval(() => {
+    renderState(); renderChips(); renderDash();
+    if (panelDirty) renderPanel();
+
+    PinkyMap.draw($('cv'), cfg, view());
+    if (dirty) { renderLog(); dirty = false; }
+  }, 400);
+  window.__pinky = { bus, store, log, runner, cfg };
+})();
+</script>
+</body>
+</html>

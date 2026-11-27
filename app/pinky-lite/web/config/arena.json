@@ -1,0 +1,72 @@
+{
+  "_note": "config/arena4.yaml(기존 시뮬)에서 화면에 필요한 것만 옮긴 파일. 좌표 단위 m, 원점=시험장 모서리, x 오른쪽 / y 위쪽. 벽 지도는 pgm 이라 여기선 바깥 테두리 + walls 선분만 그린다.",
+  "arena": { "W": 1.805, "H": 1.82, "walls": [] },
+  "robot_id": "pinky2",
+  "nodes": {
+    "ward_B":   [0.34, 0.34],
+    "kitchen":  [0.70, 0.30],
+    "door_B":   [0.27, 0.55],
+    "corridor": [0.64, 0.89],
+    "safe_A":   [0.54, 1.49],
+    "mid":      [1.14, 0.85],
+    "safe_B":   [1.19, 0.29],
+    "east":     [1.60, 0.89],
+    "door_A":   [1.60, 1.12],
+    "ward_A":   [1.49, 1.49]
+  },
+  "edges": [
+    ["ward_B", "door_B"], ["ward_B", "kitchen"], ["door_B", "corridor"], ["corridor", "safe_A"],
+    ["corridor", "mid"], ["mid", "safe_B"], ["mid", "east"], ["east", "door_A"], ["door_A", "ward_A"]
+  ],
+  "home": {
+    "guide_start": "corridor",
+    "aliases": { "living": "corridor", "kitchen": "kitchen", "bathroom": "safe_A", "entrance": "safe_B", "bedroom": "ward_A" },
+    "gas_icon": [0.80, 0.18],
+    "senior": { "id": "senior", "label": "시니어", "x": 0.64, "y": 0.95 },
+    "scenario": { "bath": [0.54, 1.45], "night": [1.19, 0.25], "chat": [0.80, 0.95] },
+    "zones": [
+      { "name": "entrance", "label": "현관", "grade": "caution", "rect": [0.97, 0.00, 1.78, 0.46] },
+      { "name": "bathroom", "label": "욕실", "grade": "caution", "rect": [0.07, 1.14, 0.85, 1.77] },
+      { "name": "bedroom",  "label": "안방", "grade": "safe",    "rect": [0.92, 1.12, 1.80, 1.80] },
+      { "name": "kitchen",  "label": "주방", "grade": "neutral", "rect": [0.50, 0.00, 0.88, 0.46] },
+      { "name": "living2",  "label": "거실", "grade": "safe",    "rect": [0.07, 0.00, 0.48, 0.46] },
+      { "name": "living",   "label": "거실", "grade": "safe",    "rect": [0.07, 0.50, 1.78, 1.12] }
+    ],
+    "lines": {
+      "ask_gas": "가스불이 켜져 있어요. 끌까요?",
+      "ask_ok": "괜찮으세요? 대답해 주세요.",
+      "camera_notice": "잠시 카메라로 확인할게요.",
+      "chat_living": "거실에 한참 서 계시네요. 차 한잔 드실래요?"
+    }
+  },
+  "hospital": {
+    "guide_start": "corridor",
+    "rooms": {
+      "병실B": { "rect": [0.07, 0.00, 0.85, 0.45], "node": "ward_B", "blind": true },
+      "병실A": { "rect": [0.97, 1.16, 1.78, 1.77], "node": "ward_A", "blind": true }
+    },
+    "safe_zones": {
+      "safe_a": { "node": "safe_A", "label": "안전지대 A", "capacity": 3 },
+      "safe_b": { "node": "safe_B", "label": "안전지대 B", "capacity": 3 }
+    },
+    "smoke_zones": {
+      "safe_B_room": [0.97, 0.00, 1.78, 0.50],
+      "safe_A_room": [0.07, 1.12, 0.85, 1.77],
+      "hall_center": [1.00, 0.70, 1.30, 1.05]
+    },
+    "pair": { "병실A": "safe_a", "병실B": "safe_b" },
+    "demo": {
+      "first": ["safe_B_room"],
+      "second": ["safe_A_room"],
+      "both": ["safe_B_room", "safe_A_room"],
+      "blocked": ["corridor", "mid"]
+    },
+    "persons": [
+      { "id": "H1", "label": "휠체어 H1", "kind": "wheelchair", "x": 0.34, "y": 0.34 },
+      { "id": "W1", "label": "보행기 W1", "kind": "walker",     "x": 1.49, "y": 1.49 },
+      { "id": "H2", "label": "휠체어 H2", "kind": "wheelchair", "x": 0.64, "y": 0.89 }
+    ],
+    "hidden_person": { "id": "X1", "label": "숨은 환자 X1", "kind": "visitor", "x": 0.15, "y": 0.15, "node": "ward_B" },
+    "stations": { "S1": "safe_A", "S2": "safe_B", "S3": "corridor" }
+  }
+}

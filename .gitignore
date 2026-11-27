@@ -23,3 +23,6 @@ datasets/
 # tools 기본 출력 폴더
 out/
 out_run_video/
+
+# 지도 저장 시 이전 지도 백업
+*.bak
