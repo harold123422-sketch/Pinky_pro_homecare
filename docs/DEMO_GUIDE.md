@@ -12,6 +12,37 @@
 | `demo/params/` | 작은 시험장(1.8 m)에 맞춘 SLAM·Nav2 설정 |
 | `demo/run.sh` | 모든 실행을 한 줄로 |
 | `robot/pinky_stream.py` | 핑키 카메라를 PC로 보내는 프로그램 (핑키에서 실행) |
+| `docs/images/` | 이 설명서의 사진·움직이는 그림 |
+
+## 사진으로 먼저 보기
+
+### 1) 실제 핑키 카메라로 낙상 감지 (2026-11-26 실험)
+핑키 카메라(바닥 6.5 cm) 영상을 PC의 YOLO-pose가 받아 자세를 판정합니다. 초록 = 정상, 주황 = 낙상, 노랑 = 회복 중.
+
+![실제 핑키 낙상 감지 3단계](images/real_fall_steps.jpg)
+
+<details><summary>▶ 움직이는 그림 보기 (약 25초, 3.7 MB)</summary>
+
+![실제 핑키 낙상 감지](images/real_fall_yolo.gif)
+</details>
+
+이때 PC 터미널에는 `/fall_report`(관제 보고)와 `/guardian_alert`(보호자 알림)가 함께 찍히고, 앱 로그에도 나옵니다.
+
+### 2) RViz로 만든 시험장 지도 (`demo/maps/arena_map`)
+라이다로 폼보드 시험장을 직진·후진만 하며 그린 지도(SLAM)입니다. 파란 점은 웹 앱의 장소 10곳이고, 빨간 점·화살표는 시작 자리(corridor, mid 방향)입니다. 파란 테두리는 앱 평면도(1.805 × 1.82 m)입니다.
+
+![SLAM 지도 + 웹 장소](images/rviz_map.png)
+
+실제 시험장 사진과 겹쳐 본 그림: [`arena_map_compare.jpg`](arena_map_compare.jpg)
+
+### 3) 관제 앱 (pinky-lite) — 가짜 핑키(시뮬)로 실행한 화면
+`bash demo/run.sh mock`으로 켠 화면입니다. 핑키 없이도 시나리오가 그대로 돌아갑니다. 아래는 **'1-1 가스불 켜고 안방으로'**를 누른 모습입니다. 핑키(보라 ①)가 주방으로 이동해 안내 방송을 하고, 확인 항목 3개가 ✓로 바뀝니다.
+
+![앱 시뮬: 가스불 시나리오](images/app_sim_gas.gif)
+
+**수동 입력** 탭: 핑키 이동 6곳(`/act1/goto` → Nav2)과 **자세 판정 요청(카메라)**(`/act1/pose_request` → YOLO) 버튼입니다. 실제 핑키에서는 이 버튼으로 움직입니다.
+
+![앱 수동 입력 탭](images/app_manual.png)
 
 ## 전체 연결 그림
 
