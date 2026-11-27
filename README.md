@@ -8,6 +8,7 @@ Pinky Pro 팀 프로젝트의 **낙상 감지 비전 파트**입니다. YOLO-pos
 
 
 > **시연(지도·자율주행·낙상 감지·관제 앱)을 한 번에 하려면 [`docs/DEMO_GUIDE.md`](docs/DEMO_GUIDE.md)** — `bash demo/run.sh` 하나로 실행합니다.
+> **터미널·명령어 요약(촬영용)은 [`docs/TERMINALS.md`](docs/TERMINALS.md)**
 
 | 실제 핑키 카메라 낙상 감지 | RViz 시험장 지도 | 관제 앱 (시뮬) |
 |---|---|---|
